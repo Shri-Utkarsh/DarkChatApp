@@ -1,0 +1,192 @@
+:root {
+    --bg-color: #0d0d0d;
+    --term-green: #00ff41;
+    --term-red: #ff3333;
+    --term-dim: #008f11;
+    --font-mono: 'Courier New', Courier, monospace;
+}
+
+body {
+    background-color: var(--bg-color);
+    color: var(--term-green);
+    font-family: var(--font-mono);
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    height: 100vh;
+}
+
+.container {
+    width: 100%;
+    max-width: 600px;
+    padding: 20px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    height: 100%; 
+}
+
+.screen {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    height: 100%;
+}
+
+.hidden { display: none !important; }
+
+input {
+    background: #000;
+    border: 1px solid var(--term-dim);
+    color: var(--term-green);
+    padding: 10px;
+    font-family: var(--font-mono);
+    outline: none;
+}
+
+input:focus { border-color: var(--term-green); }
+
+button {
+    background: var(--term-dim);
+    color: #000;
+    border: none;
+    padding: 10px;
+    cursor: pointer;
+    font-weight: bold;
+    font-family: var(--font-mono);
+}
+
+button:hover { background: var(--term-green); }
+
+.btn-danger { background: var(--term-red); color: white; }
+.btn-danger:hover { background: #b30000; }
+
+.panel {
+    border: 1px dashed var(--term-dim);
+    padding: 15px;
+    margin-bottom: 20px;
+}
+
+/* Chat Specifics */
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid var(--term-dim);
+    padding-bottom: 10px;
+    flex-shrink: 0;
+}
+
+.timer {
+    font-size: 1.2em;
+    font-weight: bold;
+    color: var(--term-red);
+    margin-left: 10px;
+}
+
+#chat-box {
+    flex-grow: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    border: 1px solid #333;
+    padding: 10px;
+    margin: 10px 0;
+    background: #000;
+    scroll-behavior: smooth; 
+}
+
+#chat-box::-webkit-scrollbar { width: 8px; }
+#chat-box::-webkit-scrollbar-track { background: #000; }
+#chat-box::-webkit-scrollbar-thumb { background: var(--term-dim); }
+
+.message { 
+    margin-bottom: 8px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.message .user { 
+    font-weight: bold; 
+    opacity: 0.8; 
+    white-space: nowrap;
+}
+
+.message .text { 
+    color: #fff;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    white-space: pre-wrap;
+}
+
+.sys-msg { color: var(--term-dim); font-style: italic; }
+
+.input-area { 
+    display: flex; 
+    gap: 10px; 
+    flex-shrink: 0; 
+}
+.input-area input { flex: 1; }
+
+#warning-msg {
+    color: var(--term-red);
+    text-align: center;
+    animation: blink 1s infinite;
+}
+
+@keyframes blink { 50% { opacity: 0; } }
+
+/* Copy Button */
+#btn-copy-id {
+    background: transparent;
+    border: 1px solid var(--term-green);
+    color: var(--term-green);
+    padding: 2px 8px;
+    margin-left: 10px;
+    font-size: 0.8em;
+}
+#btn-copy-id:hover { background: var(--term-green); color: black; }
+
+/* Admin Tag */
+.admin-tag {
+    color: var(--term-red);
+    font-weight: bold;
+    margin-right: 5px;
+    font-size: 0.9em;
+    border: 1px solid var(--term-red);
+    padding: 0 4px;
+    border-radius: 3px;
+}
+
+/* Host Display */
+.host-tag {
+    color: var(--term-green);
+    border: 1px solid var(--term-dim);
+    padding: 2px 8px;
+    margin-left: 15px;
+    font-size: 0.9em;
+    background: #001a00;
+}
+
+.controls { display: flex; gap: 10px; }
+
+/* MODAL / POPUP */
+.modal-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    display: flex; justify-content: center; align-items: center;
+    z-index: 1000;
+}
+.modal-box {
+    background: #000;
+    border: 2px solid var(--term-green);
+    padding: 20px; width: 90%; max-width: 400px;
+    box-shadow: 0 0 15px var(--term-dim); text-align: center;
+}
+#modal-title {
+    margin-top: 0; border-bottom: 1px dashed var(--term-dim);
+    padding-bottom: 10px; color: var(--term-green);
+}
+#modal-text { color: #fff; margin: 20px 0; font-size: 1.1em; }
+.modal-buttons { display: flex; justify-content: center; gap: 15px; }

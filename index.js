@@ -10,7 +10,6 @@ const io = new Server(server);
 app.use(express.static(path.join(__dirname, 'public')));
 
 // In-memory storage
-// Room Structure: { roomId: { name, passwordHash, admin, expiryTime, users: [], blacklist: [] } }
 const rooms = {};
 
 io.on('connection', (socket) => {
@@ -19,7 +18,7 @@ io.on('connection', (socket) => {
     // 1. Create Room
     socket.on('createRoom', ({ username, roomName, passwordHash }) => {
         const roomId = Math.random().toString(36).substring(2, 9);
-        const expiryTime = Date.now() + (120 * 60 * 1000); // 2 hours
+        const expiryTime = Date.now() + (120 * 60 * 1000); 
 
         rooms[roomId] = {
             name: roomName,
@@ -27,14 +26,11 @@ io.on('connection', (socket) => {
             admin: username,
             expiryTime,
             users: [],
-            blacklist: [] // Store banned usernames here
+            blacklist: []
         };
 
-        // Auto-delete timer
         setTimeout(() => {
-            if (rooms[roomId]) {
-                deleteRoom(roomId, 'Chatroom expired');
-            }
+            if (rooms[roomId]) deleteRoom(roomId, 'Chatroom expired');
         }, 120 * 60 * 1000);
 
         socket.emit('roomCreated', { roomId });
@@ -54,16 +50,14 @@ io.on('connection', (socket) => {
             return;
         }
 
-        // A. Check if user is Banned (Kicked)
         if (room.blacklist.includes(username)) {
             socket.emit('error', 'ACCESS DENIED: You have been kicked from this node.');
             return;
         }
 
-        // B. Check if Username is already taken IN THIS ROOM
         const isTaken = room.users.find(u => u.username === username);
         if (isTaken) {
-            socket.emit('error', `Username '${username}' is already active in this room. Choose another.`);
+            socket.emit('error', `Username '${username}' is already active in this room.`);
             return;
         }
 
@@ -98,47 +92,44 @@ io.on('connection', (socket) => {
         }
     });
 
-    // 4. Admin Kick User (NEW)
+    // 4. Typing Indicators (NEW)
+    socket.on('typing', ({ roomId, username }) => {
+        socket.to(roomId).emit('displayTyping', { username });
+    });
+
+    socket.on('stopTyping', ({ roomId, username }) => {
+        socket.to(roomId).emit('hideTyping', { username });
+    });
+
+    // 5. Admin Kick
     socket.on('kickUser', ({ roomId, targetUsername, adminUsername }) => {
         const room = rooms[roomId];
-        
-        // Validation: Room exists, requester is Admin, target isn't Admin
         if (room && room.admin === adminUsername && targetUsername !== adminUsername) {
-            
-            // Find target socket
             const targetUser = room.users.find(u => u.username === targetUsername);
-            
             if (targetUser) {
-                // Add to blacklist
                 room.blacklist.push(targetUsername);
-
-                // Notify Room
                 io.to(roomId).emit('systemMessage', `"${targetUsername}" is kicked by admin "${adminUsername}"`);
-
-                // Force Disconnect Target
+                
                 const targetSocket = io.sockets.sockets.get(targetUser.id);
                 if (targetSocket) {
                     targetSocket.emit('kicked', 'You have been removed by the administrator.');
                     targetSocket.leave(roomId);
                     targetSocket.activeRoomId = null;
                 }
-
-                // Update user list
                 room.users = room.users.filter(u => u.username !== targetUsername);
             }
         }
     });
 
-    // 5. Admin Delete Room
+    // 6. Delete Room
     socket.on('deleteRoom', ({ roomId, username }) => {
         const room = rooms[roomId];
         if (room && room.admin === username) {
-            const reason = `'${room.name}' destroyed by the admin '${username}'`;
-            deleteRoom(roomId, reason);
+            deleteRoom(roomId, `'${room.name}' destroyed by the admin '${username}'`);
         }
     });
 
-    // 6. Handle Disconnect
+    // 7. Disconnect
     socket.on('disconnect', () => {
         const roomId = socket.activeRoomId;
         const username = socket.activeUsername;

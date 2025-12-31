@@ -3,76 +3,124 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AnonChat // Terminal</title>
+    <title>SECURE_CHAT_V1 // UPLINK</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <div class="container">
-        <div id="screen-identity" class="screen">
-            <h1>>_ INIT_IDENTITY</h1>
-            <p class="status">Establish anonymous session...</p>
-            <input type="text" id="inp-display-name" placeholder="Enter Display Name" maxlength="15">
-            <input type="text" id="inp-username" placeholder="Unique Username (ID)" maxlength="15">
-            <button onclick="saveIdentity()">INITIALIZE</button>
+    <nav class="site-header">
+        <div class="brand">>_ SECURE_CHAT_V1</div>
+        <div class="status">STATUS: ENCRYPTED <span class="status-dot"></span></div>
+    </nav>
+
+    <div class="container main-content">
+        <div id="screen-identity" class="screen centered-screen">
+            <h1 class="mega-title glow-text">ANONYMOUS_UPLINK</h1>
+            <ul class="hero-list">
+                <li>> Establish secure identity before connection.</li>
+                <li>> Identities are ephemeral and session-based.</li>
+            </ul>
+            
+            <div class="cyber-box identity-box">
+                <h3>>_ INIT_IDENTITY</h3>
+                <div class="input-group">
+                    <input type="text" id="inp-display-name" placeholder="Enter Display Name" maxlength="15">
+                </div>
+                <div class="input-group">
+                    <input type="text" id="inp-username" placeholder="Unique Username (ID)" maxlength="15">
+                </div>
+                <button class="btn-hero" onclick="saveIdentity()">⬢ INITIALIZE SESSION</button>
+            </div>
         </div>
 
         <div id="screen-lobby" class="screen hidden">
-            <header style="justify-content: space-between; display:flex;">
+            <header class="lobby-header">
                 <h1>>_ MAIN_LOBBY</h1>
-                <button onclick="logout()" style="height: fit-content; align-self: center;">LOGOUT</button>
+                <button class="btn-outline" onclick="logout()">LOGOUT</button>
             </header>
             
-            <p>Welcome, <span id="display-user"></span></p>
+            <p class="welcome-text">Welcome, <span id="display-user" class="glow-text"></span>. Select uplink path.</p>
             
-            <div class="panel">
-                <h3>Create Secure Room</h3>
-                <input type="text" id="create-room-name" placeholder="Room Name">
-                <input type="password" id="create-room-pass" placeholder="Set Room Password">
-                <button onclick="createRoom()">CREATE NODE</button>
+            <div class="hero-buttons">
+                <div class="cyber-box action-panel">
+                    <h3>⬡ INITIALIZE SECURE ROOM</h3>
+                    <div class="input-group">
+                        <input type="text" id="create-room-name" placeholder="Room Name">
+                    </div>
+                    <div class="input-group">
+                        <input type="password" id="create-room-pass" placeholder="Set Room Password">
+                    </div>
+                    <button class="btn-hero" onclick="createRoom()">CREATE UPLINK NODE</button>
+                </div>
+
+                <div class="cyber-box action-panel">
+                    <h3>→ JOIN UPLINK</h3>
+                    <div class="input-group">
+                        <input type="text" id="join-room-id" placeholder="Room ID">
+                    </div>
+                    <div class="input-group">
+                        <input type="password" id="join-room-pass" placeholder="Room Password">
+                    </div>
+                    <button class="btn-hero" onclick="joinRoom()">ESTABLISH CONNECTION</button>
+                </div>
             </div>
 
-            <div class="panel">
-                <h3>Join Node</h3>
-                <input type="text" id="join-room-id" placeholder="Room ID">
-                <input type="password" id="join-room-pass" placeholder="Room Password">
-                <button onclick="joinRoom()">ESTABLISH CONNECTION</button>
+            <div class="features-grid">
+                <div class="feature-box">
+                    <h4>[ 256-BIT AES-GCM ]</h4>
+                    <p>End-to-End Encryption. Keys generated locally in your browser via Web Crypto API.</p>
+                </div>
+                <div class="feature-box">
+                    <h4>[ EPHEMERAL ]</h4>
+                    <p>Self-destructing rooms. Server memory purges automatically upon expiry timer.</p>
+                </div>
+                <div class="feature-box">
+                    <h4>[ ANONYMOUS ]</h4>
+                    <p>No signup required. Pick a session alias and disappear upon disconnection.</p>
+                </div>
             </div>
         </div>
 
-        <div id="screen-chat" class="screen hidden">
-            <header>
+        <div id="screen-chat" class="screen hidden full-height">
+            <header class="chat-header">
                 <div class="room-info">
-                    <h2 id="room-title">Unknown Room</h2>
-                    <button id="btn-copy-id" onclick="copyRoomId()" title="Copy Room ID">📋 COPY ID</button>
+                    <h2 id="room-title" class="glow-text">Unknown Room</h2>
+                    <button id="btn-copy-id" onclick="copyRoomId()" title="Copy Room ID">📋 ID</button>
                     <span id="host-display" class="host-tag"></span>
-                    <span id="timer" class="timer">02:00:00</span>
+                    <span id="timer" class="timer glow-text">02:00:00</span>
                 </div>
                 
                 <div class="controls">
-                    <button id="btn-leave" onclick="leaveRoom()">LEAVE</button>
-                    <button id="btn-kick" class="hidden" onclick="adminKickUser()">BOOT USER</button>
-                    <button id="btn-delete" class="hidden btn-danger" onclick="adminDeleteRoom()">DESTROY</button>
+                    <button class="btn-outline" onclick="leaveRoom()">LEAVE</button>
+                    <button id="btn-kick" class="hidden btn-outline" onclick="adminKickUser()">BOOT</button>
+                    <button id="btn-delete" class="hidden btn-danger glow-red" onclick="adminDeleteRoom()">DESTROY</button>
                 </div>
             </header>
             
             <div id="chat-box"></div>
             
+            <div id="typing-indicator" class="typing-text hidden"></div>
+
             <div class="input-area">
-                <input type="text" id="msg-input" placeholder="Encrypting message..." autocomplete="off">
-                <button onclick="sendMessage()">SEND [ENC]</button>
+                <input type="text" id="msg-input" placeholder="> Encrypting message input..." autocomplete="off">
+                <button class="btn-hero btn-small" onclick="sendMessage()">SEND [ENC]</button>
             </div>
-            <div id="warning-msg" class="hidden">WARNING: CONNECTION EXPIRING SOON</div>
+            <div id="warning-msg" class="hidden glow-red">WARNING: UPLINK EXPIRING SOON</div>
         </div>
     </div>
 
+    <footer class="site-footer">
+        NO LOGS. NO TRACE. E2E ENCRYPTED.
+    </footer>
+
     <div id="custom-modal" class="modal-overlay hidden">
-        <div class="modal-box">
-            <h3 id="modal-title">>_ SYSTEM_MESSAGE</h3>
+        <div class="modal-box cyber-box">
+            <h3 id="modal-title" class="glow-text">>_ SYSTEM_MESSAGE</h3>
             <p id="modal-text"></p>
             <div class="modal-buttons">
-                <button id="btn-modal-ok" onclick="closeModal()">ACKNOWLEDGE</button>
-                <button id="btn-modal-cancel" class="hidden btn-danger" onclick="closeModal()">CANCEL</button>
+                <button id="btn-modal-ok" class="btn-hero btn-small">ACKNOWLEDGE</button>
+                <button id="btn-modal-cancel" class="hidden btn-danger btn-small">CANCEL</button>
             </div>
         </div>
     </div>

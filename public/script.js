@@ -6,6 +6,36 @@ let myDisplay = localStorage.getItem('anon_display');
 let currentRoomId = null;
 let roomKey = null; 
 let timerInterval = null;
+let typingTimeout = null; 
+
+// --- AUDIO SYSTEM (Web Audio API) ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function playTone(freq, type, duration) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    
+    osc.type = type; 
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    
+    gain.gain.setValueAtTime(0.1, audioCtx.currentTime); 
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+}
+
+const sfx = {
+    message: () => playTone(1200, 'square', 0.1), 
+    join: () => playTone(600, 'sine', 0.3),       
+    leave: () => playTone(300, 'sawtooth', 0.3),  
+    error: () => playTone(150, 'sawtooth', 0.5),  
+    type: () => playTone(2000, 'sine', 0.05)      
+};
 
 // --- DOM ELEMENTS ---
 const screens = {
@@ -22,17 +52,14 @@ if (myUsername) {
     showScreen('identity');
 }
 
-// --- LOGOUT FUNCTION ---
+// --- LOGOUT ---
 function logout() {
     localStorage.removeItem('anon_username');
     localStorage.removeItem('anon_display');
     myUsername = null;
     myDisplay = null;
-    
-    // Clear fields
     document.getElementById('inp-display-name').value = '';
     document.getElementById('inp-username').value = '';
-    
     showScreen('identity');
 }
 
@@ -41,18 +68,18 @@ function showScreen(name) {
     screens[name].classList.remove('hidden');
 }
 
-// --- POPUP SYSTEM ---
+// --- POPUP SYSTEM (FIXED) ---
 const modal = document.getElementById('custom-modal');
 const modalText = document.getElementById('modal-text');
 const btnOk = document.getElementById('btn-modal-ok');
 const btnCancel = document.getElementById('btn-modal-cancel');
 
 function showPopup(msg, onConnect = null) {
+    sfx.error(); 
     modalText.innerText = msg;
     btnCancel.classList.add('hidden'); 
     btnOk.innerText = "ACKNOWLEDGE";
     
-    // Define a one-time click handler to avoid stacking events
     btnOk.onclick = () => {
         closeModal();
         if (onConnect) onConnect(); 
@@ -62,23 +89,23 @@ function showPopup(msg, onConnect = null) {
 }
 
 function askConfirm(msg, onYes) {
+    sfx.error(); 
     modalText.innerText = msg;
     btnCancel.classList.remove('hidden'); 
     btnOk.innerText = "CONFIRM";
     
+    // 1. Handle OK Click
     btnOk.onclick = () => {
         closeModal();
         onYes();
     };
+
+    // 2. FIXED: Handle CANCEL Click
+    btnCancel.onclick = () => {
+        closeModal();
+    };
     
     modal.classList.remove('hidden');
-}
-
-function askInput(msg, onInput) {
-    // Re-using the prompt logic using native prompt for simplicity inside admin actions
-    // or you can build a custom input modal. For now, prompt is standard for "Enter Username".
-    const val = prompt(msg);
-    if(val) onInput(val);
 }
 
 function closeModal() {
@@ -101,12 +128,22 @@ function saveIdentity() {
     showScreen('lobby');
 }
 
-// --- KEYPRESS LISTENER (ENTER TO SEND) ---
-document.getElementById('msg-input').addEventListener("keypress", function(event) {
+// --- KEYPRESS LISTENER ---
+const msgInput = document.getElementById('msg-input');
+
+msgInput.addEventListener("keypress", function(event) {
     if (event.key === "Enter") {
         event.preventDefault();
         sendMessage();
     }
+});
+
+msgInput.addEventListener("input", () => {
+    socket.emit('typing', { roomId: currentRoomId, username: myUsername });
+    if (typingTimeout) clearTimeout(typingTimeout);
+    typingTimeout = setTimeout(() => {
+        socket.emit('stopTyping', { roomId: currentRoomId, username: myUsername });
+    }, 1000); 
 });
 
 // --- CRYPTO FUNCTIONS ---
@@ -206,6 +243,7 @@ socket.on('joined', ({ roomId, roomName, adminName, isAdmin, expiryTime }) => {
     }
 
     startTimer(expiryTime);
+    sfx.join(); 
 });
 
 socket.on('error', (msg) => showPopup(msg));
@@ -213,6 +251,8 @@ socket.on('error', (msg) => showPopup(msg));
 socket.on('message', async ({ username, encryptedData, iv, isAdmin }) => {
     const text = await decryptMessage(encryptedData, iv);
     appendMessage(username, text, isAdmin);
+    
+    if (username !== myUsername) sfx.message();
 });
 
 socket.on('systemMessage', (msg) => {
@@ -222,12 +262,29 @@ socket.on('systemMessage', (msg) => {
     const box = document.getElementById('chat-box');
     box.appendChild(div);
     box.scrollTop = box.scrollHeight;
+    
+    if (msg.includes('joined')) sfx.join();
+    else if (msg.includes('left') || msg.includes('kicked')) sfx.leave();
+});
+
+// --- TYPING HANDLERS ---
+socket.on('displayTyping', ({ username }) => {
+    const indicator = document.getElementById('typing-indicator');
+    indicator.innerText = `>_ [${username}] is keying data...`;
+    indicator.classList.remove('hidden');
+});
+
+socket.on('hideTyping', () => {
+    const indicator = document.getElementById('typing-indicator');
+    indicator.classList.add('hidden');
 });
 
 async function sendMessage() {
     const input = document.getElementById('msg-input');
     const text = input.value;
     if (!text) return;
+
+    socket.emit('stopTyping', { roomId: currentRoomId, username: myUsername });
 
     const { data, iv } = await encryptMessage(text);
     socket.emit('chatMessage', { 
@@ -277,7 +334,6 @@ function adminDeleteRoom() {
 }
 
 function adminKickUser() {
-    // Use native prompt for simplicity to get username input
     const target = prompt("Enter the exact username to BOOT (Case Sensitive):");
     if (target) {
         socket.emit('kickUser', { roomId: currentRoomId, targetUsername: target, adminUsername: myUsername });
@@ -289,12 +345,14 @@ function leaveRoom() {
 }
 
 socket.on('roomDestroyed', (reason) => {
+    sfx.error();
     showPopup(`Connection Terminated: ${reason}`, () => {
         location.reload();
     });
 });
 
 socket.on('kicked', (reason) => {
+    sfx.error();
     showPopup(`You were kicked: ${reason}`, () => {
         location.reload();
     });
